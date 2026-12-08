@@ -30,6 +30,8 @@ nav button.active{color:var(--green)}nav b{display:block;font-size:18px;margin-b
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
 .entry{padding:10px 0;border-bottom:1px solid var(--line)}.entry strong{display:block}.entry small{color:var(--muted)}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.plan-card{cursor:pointer;transition:border-color .15s}.plan-card:active{border-color:var(--green)}
+.modal{display:none;position:fixed;inset:0;z-index:30}.modal.open{display:block}.modal-backdrop{position:absolute;inset:0;background:#000b}.modal-panel{position:absolute;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0008}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.modal-head h2{margin:4px 0 12px}.close-btn{width:44px;flex:0 0 44px;margin:0}.exercise{padding:12px 0;border-bottom:1px solid var(--line)}.exercise strong{display:block;font-size:15px}.exercise small{display:block;color:var(--muted);margin-top:4px}.modal-panel button{margin-top:12px}
 @media(min-width:600px){main{padding:22px}.grid.three{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
@@ -39,7 +41,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <section id="dashboard" class="page active">
 <h2>Jouw dashboard</h2>
 <div class="hero"><div class="pill">ROAD TO 2027</div><div class="metric">Bouw je beste seizoen.</div><div class="small">Sterker · sneller · fitter · constanter</div><div class="statline"><span>Weekscore</span><strong id="weekScore" class="accent">0%</strong></div><div class="progress"><i id="weekBar"></i></div><div class="small" id="streakText">0 dagen op rij actief</div></div>
-<div class="card"><h3 id="todayPlanTitle">Planning vandaag</h3><div class="metric" id="todayPlanMain">Laden…</div><p class="small" id="todayPlanDetail"></p><span class="pill" id="todayPlanTag">PROJECT 2027</span></div>
+<div class="card plan-card" onclick="openTodayWorkout()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTodayWorkout()}"><h3 id="todayPlanTitle">Planning vandaag</h3><div class="metric" id="todayPlanMain">Laden…</div><p class="small" id="todayPlanDetail"></p><span class="pill" id="todayPlanTag">Tik hier voor je oefenschema ↗</span></div>
 <div class="card"><h3>Jouw voortgang · gewicht</h3><canvas id="homeWeightChart" class="chart" width="640" height="220"></canvas><p class="small">Je gewichtstrend op basis van je opgeslagen metingen. Voeg metingen toe via ‘Metingen’.</p><button class="secondary" onclick="showPage('metingen')">Nieuwe meting toevoegen</button></div>
 <div class="grid">
 <div class="card"><div class="label">Huidig gewicht</div><div class="metric" id="dashWeight">70,2 kg</div><div class="small">Laatste meting</div></div>
@@ -106,6 +108,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <div class="card"><p class="small">Deze app is een tracker, geen medische of voedingskundige diagnose. De calorie-instelling is een startschatting; beoordeel na 2-3 weken je gemiddelde gewicht, energie, herstel en voetbalprestaties. Vermijd agressief afvallen, zeker met jouw werk- en sportbelasting.</p></div>
 </section>
 </main>
+<div id="workoutModal" class="modal" aria-hidden="true"><div class="modal-backdrop" onclick="closeWorkout()"></div><div class="modal-panel"><div class="modal-head"><h2 id="workoutTitle">Training van vandaag</h2><button class="secondary close-btn" onclick="closeWorkout()" aria-label="Sluiten">✕</button></div><div id="workoutContent"></div><button id="completeWorkoutBtn" onclick="completeTodayWorkout()">Training afronden & loggen</button><button class="secondary" onclick="closeWorkout()">Sluiten</button></div></div>
 <nav>
 <button class="active" data-page="dashboard" onclick="showPage('dashboard')"><b>⌂</b>Home</button>
 <button data-page="voeding" onclick="showPage('voeding')"><b>◉</b>Voeding</button>
@@ -150,19 +153,21 @@ function drawWeight(){
   ctx.fillStyle='#a9b8ac';ctx.fillText(vals[0]+' kg',12,20);ctx.fillText(vals[vals.length-1]+' kg',c.width-90,20);
  });
 }
-function renderTodayPlan(){
- const days=[
-  ['Maandag','Sportschool: bovenlichaam + core','Werkdag: neem na werk een goede maaltijd/snack. Sprint alleen als je fris bent.'],
-  ['Dinsdag','Voetbaltraining','Focus: scannen vóór ontvangst, open indraaien en snel vooruit spelen.'],
-  ['Woensdag','Sportschool: full body (gedoseerd)','Houd beenbelasting gematigd zodat je donderdag en zaterdag fris bent.'],
-  ['Donderdag','Voetbaltraining','Focus: omschakeling, ruimtes dichtlopen en duels aangaan.'],
-  ['Vrijdag','Herstel en voorbereiding','Rustig bewegen, goed eten, drinken en op tijd slapen voor de wedstrijd.'],
-  ['Zaterdag','Wedstrijd','Eet voldoende koolhydraten, hydrateer en doe je warming-up zorgvuldig.'],
-  ['Zondag','Rust + mealprep','Herstel, bereid maaltijden voor en kijk kort terug op je wedstrijdweek.']
- ];
- const p=days[(new Date().getDay()+6)%7];
- todayPlanTitle.textContent='Planning vandaag · '+p[0];todayPlanMain.textContent=p[1];todayPlanDetail.textContent=p[2];
-}
+const workoutPlans=[
+ {day:'Maandag',title:'Sportschool: bovenlichaam + core',detail:'Kracht opbouwen zonder je voetbalweek onnodig zwaar te maken.',type:'Sportschool',duration:55,effort:7,warm:'5–7 min rustig fietsen/roeien, daarna 2 lichte opwarmsets van de eerste oefening.',items:[['Bench press of dumbbell press','3 × 6–10 herhalingen','90–120 sec rust; houd 2 herhalingen over.'],['Lat pulldown of assisted pull-up','3 × 8–12','90 sec rust.'],['Seated cable row','3 × 8–12','75–90 sec rust.'],['Dumbbell shoulder press','2 × 8–10','75–90 sec rust.'],['Lateral raises','2 × 12–15','60 sec rust; gecontroleerd uitvoeren.'],['Plank','3 × 30–45 sec','45 sec rust.'],['Dead bug','2 × 8 per kant','Rustig en gecontroleerd.']]},
+ {day:'Dinsdag',title:'Voetbaltraining',detail:'Volg het teamprogramma. Focus als nummer 6 op scannen, open indraaien en vooruit spelen.',type:'Voetbaltraining',duration:90,effort:7,warm:'Doe de warming-up van je trainer. Voeg geen extra zware sprinttraining toe.',items:[['Voor de training: scan-check','Bij iedere pass vóór je de bal krijgt','Kijk over beide schouders en bepaal alvast je volgende oplossing.'],['Tijdens positiespel','Speel met open lichaamshouding','Zoek de pass vooruit als die veilig beschikbaar is.'],['Omschakeling na balverlies','Eerste 3 seconden reageren','Dicht de gevaarlijke passlijn en coach je teamgenoten.']]},
+ {day:'Woensdag',title:'Sportschool: full body (gedoseerd)',detail:'Techniek en totale kracht. Houd de benen bewust licht met voetbal op donderdag en de wedstrijd op zaterdag.',type:'Sportschool',duration:45,effort:6,warm:'5–7 min rustig fietsen en 2 lichte opwarmsets. Geen sets tot spierfalen.',items:[['Goblet squat','2 × 8','Licht tot middelzwaar; ruim vóór spierfalen stoppen.'],['Romanian deadlift met dumbbells','2 × 8','Licht gewicht, rug neutraal en gecontroleerd.'],['Incline dumbbell press','3 × 8–10','90 sec rust.'],['Chest-supported row','3 × 10','75–90 sec rust.'],['Calf raises','2 × 12','Gecontroleerd, geen pijn.'],['Side plank','2 × 25–35 sec per kant','45 sec rust.']]},
+ {day:'Donderdag',title:'Voetbaltraining',detail:'Volg je trainer. Accent op verdedigende omschakeling, compact blijven en duels.',type:'Voetbaltraining',duration:90,effort:7,warm:'Teamwarming-up; bouw versnellingen geleidelijk op.',items:[['Verdedigen als nummer 6','Blijf tussen bal en doel','Bewaar afstand tot je middenvelders en scherm de pass door het centrum af.'],['Duelmomenten','Lichaam stabiel, laag zwaartepunt','Kies het juiste moment; ga niet onnodig wild het duel in.'],['Na balverovering','Eerste blik vooruit','Speel simpel en snel naar de vrije speler.']]},
+ {day:'Vrijdag',title:'Herstel & wedstrijdvoorbereiding',detail:'Geen kracht- of sprinttraining. Zorg dat je zaterdag fris aan de aftrap staat.',type:'Herstel / wandelen',duration:20,effort:2,warm:'Rustige wandeling; stop als je vermoeidheid of pijn voelt.',items:[['Wandelen','10–20 min rustig','Alleen als het prettig voelt.'],['Enkelmobiliteit','2 × 8 per kant','Kleine gecontroleerde bewegingen.'],['Heupmobiliteit','2 × 30 sec per kant','Rustig bewegen, niet forceren.'],['Wedstrijdvoorbereiding','Tas klaarzetten + op tijd slapen','Eet normaal en drink verspreid over de dag.']]},
+ {day:'Zaterdag',title:'Wedstrijd',detail:'Wedstrijd is de hoofdtraining. Geen extra sportschool of sprintwerk.',type:'Wedstrijd',duration:90,effort:8,warm:'Volg de volledige warming-up van je team en de aanwijzingen van je trainer.',items:[['Voor de wedstrijd','Normale maaltijd 2–3 uur vooraf','Kies vertrouwde, koolhydraatrijke voeding en drink voldoende.'],['Tijdens de wedstrijd','Communiceer en scan continu','Als nummer 6: bewaak de ruimte voor de verdediging en speel vooruit wanneer het kan.'],['Na de wedstrijd','5–10 min rustig uitlopen','Drink, eet een maaltijd en noteer kort wat goed ging en wat beter kan.']]},
+ {day:'Zondag',title:'Rust + mealprep',detail:'Herstel en bereid je komende week voor. Extra trainen is niet nodig.',type:'Herstel / wandelen',duration:20,effort:2,warm:'Kies rust als je benen zwaar zijn of ergens pijn doen.',items:[['Rustige wandeling (optioneel)','15–20 min','Alleen ontspannen tempo.'],['Lichte mobiliteit','5 min','Enkels, heupen en bovenrug; geen pijn opzoeken.'],['Mealprep','Bereid maaltijden veilig voor','Koel rijst snel terug; koelkast maximaal 1–2 dagen, overige porties invriezen.'],['Weekreflectie','2 minuten','Noteer één sterk punt en één aandachtspunt voor komende week.']]}
+];
+let activeWorkout=null;
+function renderTodayPlan(){activeWorkout=workoutPlans[new Date().getDay()===0?6:new Date().getDay()-1];todayPlanTitle.textContent='Planning vandaag · '+activeWorkout.day;todayPlanMain.textContent=activeWorkout.title;todayPlanDetail.textContent=activeWorkout.detail;todayPlanTag.textContent='Tik hier voor je oefenschema ↗';}
+function openTodayWorkout(){if(!activeWorkout)renderTodayPlan();workoutTitle.textContent=activeWorkout.title;workoutContent.innerHTML=`<p class="small">${activeWorkout.detail}</p><div class="card"><h3>Warming-up</h3><p>${activeWorkout.warm}</p></div><h3>Jouw schema</h3>${activeWorkout.items.map((x,i)=>`<div class="exercise"><strong>${i+1}. ${x[0]}</strong><small><b>${x[1]}</b><br>${x[2]}</small></div>`).join('')}<p class="small">Kies een gewicht waarmee je de techniek netjes houdt. Stop bij pijn, duizeligheid of ongebruikelijke klachten. Dit schema is aanvullend op je teamtraining; volg bij voetbal altijd de trainer.</p>`;workoutModal.classList.add('open');workoutModal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+function closeWorkout(){workoutModal.classList.remove('open');workoutModal.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+function completeTodayWorkout(){if(!activeWorkout)return;data.training.unshift({date:today(),type:activeWorkout.type,notes:'Schema PROJECT 2027 afgerond: '+activeWorkout.title,duration:activeWorkout.duration,effort:activeWorkout.effort});save();closeWorkout();alert('Mooi werk! Je training is opgeslagen in je logboek.');}
+
 function render(){let foods=data.food.filter(x=>x.date===today()),k=foods.reduce((a,x)=>a+x.k,0),p=foods.reduce((a,x)=>a+x.p,0),g=data.goals;
 dashWeight.textContent=(data.measures.find(x=>x.weight)?.weight||'70,2')+' kg';dashKcal.textContent=k;dashProtein.textContent=Math.round(p)+' g';foodKcal.textContent=k+' kcal';foodProtein.textContent=Math.round(p)+' g';waterTotal.textContent=(data.water[today()]||0)+' ml';
 kcalBar.style.width=Math.min(100,k/g.kcal*100)+'%';foodBar.style.width=Math.min(100,k/g.kcal*100)+'%';kcalText.textContent=`${Math.max(0,g.kcal-k)} kcal tot je richtlijn · ${Math.max(0,g.protein-p).toFixed(0)} g eiwit te gaan`;
