@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101812">
+<meta name="description" content="Jouw persoonlijke fitness- en voetbaltracker richting de bouwvak van 2027.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PROJECT 2027</title>
+<style>
+:root{--bg:#0d120f;--panel:#17211a;--panel2:#202d24;--text:#f2f6f1;--muted:#a9b8ac;--green:#9be15d;--line:#304136;--red:#ff8c80}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#111b14,var(--bg) 35%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:86px}
+header{padding:24px 18px 16px;position:sticky;top:0;background:#101812ee;backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid var(--line)}
+.brand{font-weight:900;letter-spacing:2px;font-size:23px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+main{max-width:760px;margin:auto;padding:16px}.page{display:none}.page.active{display:block}
+h2{font-size:20px;margin:10px 0 14px}h3{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}.metric{font-size:25px;font-weight:800}.label{color:var(--muted);font-size:12px}.accent{color:var(--green)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+input,select,textarea,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px;background:#0e1711;color:var(--text);width:100%;min-width:0}
+label{display:block;color:var(--muted);font-size:12px;margin:8px 0 5px}
+button{background:var(--green);color:#14200f;border:0;font-weight:800;cursor:pointer;margin-top:10px}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#46231f;color:#ffd9d4}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111a14f5;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:transparent;color:var(--muted);padding:8px 3px;margin:0;font-size:11px;border:0;flex:1}
+nav button.active{color:var(--green)}nav b{display:block;font-size:18px;margin-bottom:2px}
+.progress{height:9px;background:#2b382e;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--green);width:0}
+.item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
+.small{font-size:12px;color:var(--muted)}.pill{display:inline-block;background:var(--panel2);border-radius:99px;padding:5px 9px;color:var(--green);font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+.entry{padding:10px 0;border-bottom:1px solid var(--line)}.entry strong{display:block}.entry small{color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(min-width:600px){main{padding:22px}.grid.three{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">PROJECT <span>2027</span></div><div class="sub">FITNESS · VOETBAL · VOEDING · VOORTGANG</div></header>
+<main>
+<section id="dashboard" class="page active">
+<h2>Jouw dashboard</h2>
+<div class="grid">
+<div class="card"><div class="label">Huidig gewicht</div><div class="metric" id="dashWeight">70,2 kg</div><div class="small">Laatste meting</div></div>
+<div class="card"><div class="label">Doel</div><div class="metric">Bouwvak '27</div><div class="small">Atletisch & sterk</div></div>
+<div class="card"><div class="label">Calorieëndoel</div><div class="metric">2.500</div><div class="small">Startschatting per dag</div></div>
+<div class="card"><div class="label">Eiwitdoel</div><div class="metric">140 g</div><div class="small">Per dag</div></div>
+</div>
+<div class="card"><h3>Vandaag gegeten</h3><div class="row"><div><div class="metric" id="dashKcal">0</div><div class="label">kcal</div></div><div><div class="metric" id="dashProtein">0 g</div><div class="label">eiwit</div></div></div><div class="progress"><i id="kcalBar"></i></div><div class="small" id="kcalText">Nog 2.500 kcal tot je richtlijn</div></div>
+<div class="card"><h3>Weekplanning</h3>
+<table><tr><td>Maandag</td><td>Bovenlichaam + korte sprints*</td></tr><tr><td>Dinsdag</td><td>Voetbal</td></tr><tr><td>Woensdag</td><td>Kracht / full body (gedoseerd)</td></tr><tr><td>Donderdag</td><td>Voetbal</td></tr><tr><td>Vrijdag</td><td>Herstel</td></tr><tr><td>Zaterdag</td><td>Wedstrijd</td></tr><tr><td>Zondag</td><td>Rust + mealprep</td></tr></table>
+<p class="small">*Sprint alleen als je fris bent en je trainer/programma dit toelaat. Pas krachttraining aan bij zware voetbalbelasting.</p></div>
+<div class="card"><h3>Snelle check-in</h3><div class="row"><button onclick="showPage('voeding')">+ Voeding loggen</button><button class="secondary" onclick="showPage('training')">Training loggen</button></div></div>
+</section>
+
+<section id="voeding" class="page">
+<h2>Voeding bijhouden</h2>
+<div class="card"><div class="row"><div><div class="label">Vandaag</div><div class="metric" id="foodKcal">0 kcal</div></div><div><div class="label">Eiwit</div><div class="metric" id="foodProtein">0 g</div></div></div><div class="progress"><i id="foodBar"></i></div><div class="small">Richtlijn: 2.500 kcal · 140 g eiwit. Pas dit aan op basis van gewicht, herstel en prestaties.</div></div>
+<div class="card"><h3>Maaltijd toevoegen</h3>
+<label>Maaltijd / product</label><input id="foodName" placeholder="Bijv. 4 boterhammen kipfilet">
+<div class="row"><div><label>Calorieën (kcal)</label><input id="foodKcalInput" type="number" min="0" placeholder="450"></div><div><label>Eiwit (gram)</label><input id="foodProteinInput" type="number" min="0" step=".1" placeholder="30"></div></div>
+<button onclick="addFood()">Toevoegen</button></div>
+<div class="card"><h3>Vandaag gelogd</h3><div id="foodList" class="small">Nog niets toegevoegd.</div><button class="secondary" onclick="clearFood()">Wis voeding van vandaag</button></div>
+<div class="card"><h3>Water</h3><div class="row"><button class="secondary" onclick="addWater(-250)">− 250 ml</button><div class="metric" id="waterTotal" style="text-align:center">0 ml</div><button onclick="addWater(250)">+ 250 ml</button></div><div class="small">Richtlijn als start: drink verspreid over de dag en extra rond werk/sport; behoefte verschilt per persoon en omstandigheden.</div></div>
+</section>
+
+<section id="training" class="page">
+<h2>Training logboek</h2>
+<div class="card"><h3>Training toevoegen</h3><label>Type</label><select id="trainType"><option>Sportschool</option><option>Voetbaltraining</option><option>Wedstrijd</option><option>Sprint / snelheid</option><option>Herstel / wandelen</option></select>
+<label>Notities</label><textarea id="trainNotes" rows="3" placeholder="Bijv. bench press 3x8 @ 40 kg, voelde goed"></textarea>
+<div class="row"><div><label>Duur (minuten)</label><input id="trainDuration" type="number" min="0" placeholder="60"></div><div><label>Inspanning (1-10)</label><input id="trainEffort" type="number" min="1" max="10" placeholder="7"></div></div>
+<button onclick="addTraining()">Training opslaan</button></div>
+<div class="card"><h3>Trainingen</h3><div id="trainingList" class="small">Nog geen trainingen gelogd.</div></div>
+<div class="card"><h3>Oefeningen om te volgen</h3><p class="small">Noteer gewicht, sets en herhalingen in de notities. Bouw geleidelijk op met goede techniek; train niet door pijn heen.</p>
+<table><tr><th>Oefening</th><th>Focus</th></tr><tr><td>Bench press</td><td>Borst / duwkracht</td></tr><tr><td>Lat pulldown / pull-up</td><td>Rug</td></tr><tr><td>Squat / split squat</td><td>Been- en duelkracht</td></tr><tr><td>Romanian deadlift</td><td>Hamstrings / heup</td></tr><tr><td>Pallof press / plank</td><td>Core-stabiliteit</td></tr></table></div>
+</section>
+
+<section id="metingen" class="page">
+<h2>Lichaam & voortgang</h2>
+<div class="card"><h3>Nieuwe meting</h3><div class="row"><div><label>Gewicht (kg)</label><input id="measureWeight" type="number" step=".1" placeholder="70.2"></div><div><label>Taille (cm)</label><input id="measureWaist" type="number" step=".1" placeholder="Bijv. 84"></div></div>
+<div class="row"><div><label>Push-ups (max)</label><input id="measurePush" type="number" placeholder="15"></div><div><label>Plank (seconden)</label><input id="measurePlank" type="number" placeholder="45"></div></div>
+<div class="row"><div><label>10 m sprint (seconden)</label><input id="measure10" type="number" step=".01" placeholder="optioneel"></div><div><label>20 m sprint (seconden)</label><input id="measure20" type="number" step=".01" placeholder="optioneel"></div></div>
+<button onclick="addMeasure()">Meting opslaan</button><p class="small">Meet onder vergelijkbare omstandigheden. Sprinttests alleen uitgerust, na warming-up en op een veilige ondergrond.</p></div>
+<div class="card"><h3>Meetgeschiedenis</h3><div id="measureList" class="small">Nog geen metingen.</div></div>
+<div class="card"><h3>Foto's</h3><p class="small">Maak eventueel elke 4 weken foto's met dezelfde belichting en houding. Bewaar foto's veilig op je eigen telefoon; deze app uploadt niets.</p></div>
+</section>
+
+<section id="mealprep" class="page">
+<h2>Zondagse mealprep</h2>
+<div class="card"><h3>Basismaaltijd: rijst, broccoli & vlees</h3><p class="small">Voorbeeld per portie (weeg rijst ongekookt en vlees rauw):</p>
+<table><tr><td>Rijst</td><td>90 g</td></tr><tr><td>Kip of mager rund</td><td>175 g</td></tr><tr><td>Broccoli</td><td>200 g</td></tr><tr><td>Olijfolie</td><td>5 g</td></tr></table><p class="small">Maak porties passend bij je totale dagvoeding. Vijf identieke maaltijden zijn niet verplicht; varieer gerust met andere groenten, vis, peulvruchten en sauzen.</p></div>
+<div class="card"><h3>Boodschappenlijst – 5 porties</h3><div id="shoppingList"></div><button class="secondary" onclick="resetShopping()">Vinkjes resetten</button></div>
+<div class="card"><h3>Mealprep checklist</h3><div id="prepList"></div></div>
+<div class="card"><h3>Veilig bewaren</h3><p class="small">Koel bereide rijst en andere gerechten snel terug en zet ze binnen 2 uur in de koelkast (max. 4 °C). Bewaar gekoelde porties bij voorkeur maximaal 2 dagen; vries porties voor later direct in. Ontdooi in de koelkast en verhit goed door. Laat eten niet lang op kamertemperatuur staan.</p></div>
+</section>
+
+<section id="instellingen" class="page">
+<h2>Instellingen & gegevens</h2>
+<div class="card"><h3>Dagdoelen aanpassen</h3><div class="row"><div><label>Calorieëndoel</label><input id="goalKcal" type="number" value="2500"></div><div><label>Eiwitdoel (g)</label><input id="goalProtein" type="number" value="140"></div></div><button onclick="saveGoals()">Doelen opslaan</button></div>
+<div class="card"><h3>Back-up</h3><p class="small">Je gegevens worden lokaal op dit apparaat opgeslagen. Maak regelmatig een back-up, zeker voordat je browsergegevens wist of van telefoon wisselt.</p><button onclick="exportData()">Download back-up</button><label>Back-up terugzetten</label><input type="file" id="importFile" accept="application/json"><button class="secondary" onclick="importData()">Importeer back-up</button></div>
+<div class="card"><h3>Gegevens wissen</h3><button class="danger" onclick="resetAll()">Wis alle appgegevens</button></div>
+<div class="card"><p class="small">Deze app is een tracker, geen medische of voedingskundige diagnose. De calorie-instelling is een startschatting; beoordeel na 2-3 weken je gemiddelde gewicht, energie, herstel en voetbalprestaties. Vermijd agressief afvallen, zeker met jouw werk- en sportbelasting.</p></div>
+</section>
+</main>
+<nav>
+<button class="active" data-page="dashboard" onclick="showPage('dashboard')"><b>⌂</b>Home</button>
+<button data-page="voeding" onclick="showPage('voeding')"><b>◉</b>Voeding</button>
+<button data-page="training" onclick="showPage('training')"><b>▣</b>Training</button>
+<button data-page="metingen" onclick="showPage('metingen')"><b>↗</b>Metingen</button>
+<button data-page="mealprep" onclick="showPage('mealprep')"><b>✓</b>Mealprep</button>
+<button data-page="instellingen" onclick="showPage('instellingen')"><b>⚙</b>Meer</button>
+</nav>
+<script>
+const KEY='project2027data_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{}');
+data.food ||= []; data.training ||= []; data.measures ||= []; data.water ||= {}; data.shopping ||= {}; data.prep ||= {};
+data.goals ||= {kcal:2500,protein:140};
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function today(){return new Date().toLocaleDateString('sv-SE')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo(0,0)}
+function addFood(){let name=document.getElementById('foodName').value.trim(),k=+document.getElementById('foodKcalInput').value,p=+document.getElementById('foodProteinInput').value;if(!name||k<0||p<0||!Number.isFinite(k)||!Number.isFinite(p)){alert('Vul product, calorieën en eiwit goed in.');return}data.food.push({date:today(),name,k,p});['foodName','foodKcalInput','foodProteinInput'].forEach(x=>document.getElementById(x).value='');save()}
+function clearFood(){if(confirm('Voeding van vandaag wissen?')){data.food=data.food.filter(x=>x.date!==today());save()}}
+function addWater(n){data.water[today()]=Math.max(0,(data.water[today()]||0)+n);save()}
+function addTraining(){let type=trainType.value,notes=trainNotes.value.trim(),duration=+trainDuration.value,effort=+trainEffort.value;data.training.unshift({date:today(),type,notes,duration,effort});trainNotes.value='';trainDuration.value='';trainEffort.value='';save()}
+function addMeasure(){let m={date:today(),weight:measureWeight.value,waist:measureWaist.value,push:measurePush.value,plank:measurePlank.value,s10:measure10.value,s20:measure20.value};if(!Object.values(m).some((v,i)=>i>0&&v!=='')){alert('Vul minstens één meetwaarde in.');return}data.measures.unshift(m);save()}
+function saveGoals(){data.goals={kcal:Math.max(1,+goalKcal.value),protein:Math.max(1,+goalProtein.value)};save();alert('Doelen opgeslagen.')}
+const groceries=['Rijst – 450 g (ongekookt)','Kipfilet – ca. 700 g','Mager rundergehakt – ca. 350 g','Broccoli – 1 kg','Olijfolie','Volkoren brood','Havermout','Magere kwark – 1 tot 2 kg','Eieren – 10 stuks','Bananen en ander fruit','Paprika / extra groenten','Noten of pindakaas','Kruiden / sojasaus'];
+const prep=['Boodschappen gehaald','Rijst afgewogen en gekookt','Vlees gaar bereid','Broccoli gewassen en bereid','Maaltijden snel teruggekoeld','Porties voor eerste 1-2 dagen in koelkast','Overige porties direct ingevroren'];
+function toggle(kind,item,checked){data[kind][item]=checked;save()}
+function renderChecks(id,items,kind){document.getElementById(id).innerHTML=items.map((s,i)=>`<div class="item"><input type="checkbox" ${data[kind][s]?'checked':''} onchange="toggle('${kind}','${s.replace(/'/g,"\\'")}',this.checked)"><span>${s}</span></div>`).join('')}
+function render(){let foods=data.food.filter(x=>x.date===today()),k=foods.reduce((a,x)=>a+x.k,0),p=foods.reduce((a,x)=>a+x.p,0),g=data.goals;
+dashWeight.textContent=(data.measures.find(x=>x.weight)?.weight||'70,2')+' kg';dashKcal.textContent=k;dashProtein.textContent=Math.round(p)+' g';foodKcal.textContent=k+' kcal';foodProtein.textContent=Math.round(p)+' g';waterTotal.textContent=(data.water[today()]||0)+' ml';
+kcalBar.style.width=Math.min(100,k/g.kcal*100)+'%';foodBar.style.width=Math.min(100,k/g.kcal*100)+'%';kcalText.textContent=`${Math.max(0,g.kcal-k)} kcal tot je richtlijn · ${Math.max(0,g.protein-p).toFixed(0)} g eiwit te gaan`;
+foodList.innerHTML=foods.length?foods.map(x=>`<div class="entry"><strong>${esc(x.name)}</strong><small>${x.k} kcal · ${x.p} g eiwit</small></div>`).join(''):'Nog niets toegevoegd.';
+trainingList.innerHTML=data.training.length?data.training.slice(0,30).map(x=>`<div class="entry"><strong>${esc(x.type)} · ${x.date}</strong><small>${esc(x.notes||'Geen notities')} · ${x.duration||0} min · inspanning ${x.effort||'-'}/10</small></div>`).join(''):'Nog geen trainingen gelogd.';
+measureList.innerHTML=data.measures.length?data.measures.slice(0,20).map(x=>`<div class="entry"><strong>${x.date} ${x.weight?`· ${x.weight} kg`:''}</strong><small>${x.waist?`Taille ${x.waist} cm · `:''}${x.push?`${x.push} push-ups · `:''}${x.plank?`Plank ${x.plank}s · `:''}${x.s10?`10m ${x.s10}s · `:''}${x.s20?`20m ${x.s20}s`:''}</small></div>`).join(''):'Nog geen metingen.';
+renderChecks('shoppingList',groceries,'shopping');renderChecks('prepList',prep,'prep');
+goalKcal.value=g.kcal;goalProtein.value=g.protein;
+}
+function resetShopping(){data.shopping={};save()}
+function exportData(){let a=document.createElement('a'),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='project-2027-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(){let f=importFile.files[0];if(!f)return alert('Kies eerst een back-upbestand.');let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();alert('Back-up teruggezet.')}catch(e){alert('Dit bestand is geen geldige back-up.')}};r.readAsText(f)}
+function resetAll(){if(confirm('Weet je zeker dat je alle gegevens wilt wissen? Dit kan niet ongedaan worden gemaakt.')){localStorage.removeItem(KEY);location.reload()}}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
