@@ -39,6 +39,8 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <section id="dashboard" class="page active">
 <h2>Jouw dashboard</h2>
 <div class="hero"><div class="pill">ROAD TO 2027</div><div class="metric">Bouw je beste seizoen.</div><div class="small">Sterker · sneller · fitter · constanter</div><div class="statline"><span>Weekscore</span><strong id="weekScore" class="accent">0%</strong></div><div class="progress"><i id="weekBar"></i></div><div class="small" id="streakText">0 dagen op rij actief</div></div>
+<div class="card"><h3 id="todayPlanTitle">Planning vandaag</h3><div class="metric" id="todayPlanMain">Laden…</div><p class="small" id="todayPlanDetail"></p><span class="pill" id="todayPlanTag">PROJECT 2027</span></div>
+<div class="card"><h3>Jouw voortgang · gewicht</h3><canvas id="homeWeightChart" class="chart" width="640" height="220"></canvas><p class="small">Je gewichtstrend op basis van je opgeslagen metingen. Voeg metingen toe via ‘Metingen’.</p><button class="secondary" onclick="showPage('metingen')">Nieuwe meting toevoegen</button></div>
 <div class="grid">
 <div class="card"><div class="label">Huidig gewicht</div><div class="metric" id="dashWeight">70,2 kg</div><div class="small">Laatste meting</div></div>
 <div class="card"><div class="label">Doel</div><div class="metric">Bouwvak '27</div><div class="small">Atletisch & sterk</div></div>
@@ -135,14 +137,39 @@ function renderChecks(id,items,kind){document.getElementById(id).innerHTML=items
 function weekStart(){let d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toLocaleDateString('sv-SE')}
 function renderWeek(){let start=weekStart(),week=data.training.filter(x=>x.date>=start),gym=week.filter(x=>x.type==='Sportschool').length,football=week.filter(x=>['Voetbaltraining','Wedstrijd'].includes(x.type)).length,score=Math.min(100,Math.round((Math.min(gym,2)/2*40)+(Math.min(week.filter(x=>x.type==='Voetbaltraining').length,2)/2*40)+(Math.min(week.filter(x=>x.type==='Wedstrijd').length,1)*20)));weekScore.textContent=score+'%';weekBar.style.width=score+'%';weekGym.textContent=Math.min(gym,2)+'/2';weekFootball.textContent=Math.min(football,3)+'/3';weekAdvice.textContent=score>=80?'Sterke week. Houd herstel en slaap ook op peil.': 'Richtlijn: 2 gymsessies, 2 voetbaltrainingen en 1 wedstrijd. Pas aan bij vermoeidheid of wedstrijdschema.';
 let active=new Set([...data.food.map(x=>x.date),...data.training.map(x=>x.date)]),streak=0,d=new Date();while(active.has(d.toLocaleDateString('sv-SE'))){streak++;d.setDate(d.getDate()-1)}streakText.textContent=streak+' dagen op rij actief (voeding of training gelogd)'}
-function drawWeight(){let c=document.getElementById('weightChart');if(!c)return;let ctx=c.getContext('2d'),arr=data.measures.filter(x=>Number(x.weight)>0).slice(0,12).reverse();ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#a9b8ac';ctx.font='16px system-ui';if(arr.length<2){ctx.fillText('Log minimaal 2 gewichten voor je grafiek',18,110);return}let vals=arr.map(x=>Number(x.weight)),min=Math.min(...vals)-1,max=Math.max(...vals)+1;ctx.strokeStyle='#9be15d';ctx.lineWidth=4;ctx.beginPath();arr.forEach((x,i)=>{let px=35+i*(c.width-70)/(arr.length-1),py=c.height-30-(Number(x.weight)-min)/(max-min)*(c.height-65);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();arr.forEach((x,i)=>{let px=35+i*(c.width-70)/(arr.length-1),py=c.height-30-(Number(x.weight)-min)/(max-min)*(c.height-65);ctx.fillStyle='#9be15d';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill()});ctx.fillStyle='#a9b8ac';ctx.fillText(vals[0]+' kg',12,20);ctx.fillText(vals[vals.length-1]+' kg',c.width-90,20)}
+function drawWeight(){
+ const arr=data.measures.filter(x=>Number(x.weight)>0).slice(0,12).reverse();
+ ['weightChart','homeWeightChart'].forEach(id=>{
+  let c=document.getElementById(id);if(!c)return;
+  let ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#a9b8ac';ctx.font='16px system-ui';
+  if(arr.length<2){ctx.fillText('Log minimaal 2 gewichten voor je grafiek',18,110);return}
+  let vals=arr.map(x=>Number(x.weight)),min=Math.min(...vals)-1,max=Math.max(...vals)+1;
+  ctx.strokeStyle='#9be15d';ctx.lineWidth=4;ctx.beginPath();
+  arr.forEach((x,i)=>{let px=35+i*(c.width-70)/(arr.length-1),py=c.height-30-(Number(x.weight)-min)/(max-min)*(c.height-65);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();
+  arr.forEach((x,i)=>{let px=35+i*(c.width-70)/(arr.length-1),py=c.height-30-(Number(x.weight)-min)/(max-min)*(c.height-65);ctx.fillStyle='#9be15d';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill()});
+  ctx.fillStyle='#a9b8ac';ctx.fillText(vals[0]+' kg',12,20);ctx.fillText(vals[vals.length-1]+' kg',c.width-90,20);
+ });
+}
+function renderTodayPlan(){
+ const days=[
+  ['Maandag','Sportschool: bovenlichaam + core','Werkdag: neem na werk een goede maaltijd/snack. Sprint alleen als je fris bent.'],
+  ['Dinsdag','Voetbaltraining','Focus: scannen vóór ontvangst, open indraaien en snel vooruit spelen.'],
+  ['Woensdag','Sportschool: full body (gedoseerd)','Houd beenbelasting gematigd zodat je donderdag en zaterdag fris bent.'],
+  ['Donderdag','Voetbaltraining','Focus: omschakeling, ruimtes dichtlopen en duels aangaan.'],
+  ['Vrijdag','Herstel en voorbereiding','Rustig bewegen, goed eten, drinken en op tijd slapen voor de wedstrijd.'],
+  ['Zaterdag','Wedstrijd','Eet voldoende koolhydraten, hydrateer en doe je warming-up zorgvuldig.'],
+  ['Zondag','Rust + mealprep','Herstel, bereid maaltijden voor en kijk kort terug op je wedstrijdweek.']
+ ];
+ const p=days[(new Date().getDay()+6)%7];
+ todayPlanTitle.textContent='Planning vandaag · '+p[0];todayPlanMain.textContent=p[1];todayPlanDetail.textContent=p[2];
+}
 function render(){let foods=data.food.filter(x=>x.date===today()),k=foods.reduce((a,x)=>a+x.k,0),p=foods.reduce((a,x)=>a+x.p,0),g=data.goals;
 dashWeight.textContent=(data.measures.find(x=>x.weight)?.weight||'70,2')+' kg';dashKcal.textContent=k;dashProtein.textContent=Math.round(p)+' g';foodKcal.textContent=k+' kcal';foodProtein.textContent=Math.round(p)+' g';waterTotal.textContent=(data.water[today()]||0)+' ml';
 kcalBar.style.width=Math.min(100,k/g.kcal*100)+'%';foodBar.style.width=Math.min(100,k/g.kcal*100)+'%';kcalText.textContent=`${Math.max(0,g.kcal-k)} kcal tot je richtlijn · ${Math.max(0,g.protein-p).toFixed(0)} g eiwit te gaan`;
 foodList.innerHTML=foods.length?foods.map(x=>`<div class="entry"><strong>${esc(x.name)}</strong><small>${x.k} kcal · ${x.p} g eiwit</small></div>`).join(''):'Nog niets toegevoegd.';
 trainingList.innerHTML=data.training.length?data.training.slice(0,30).map(x=>`<div class="entry"><strong>${esc(x.type)} · ${x.date}</strong><small>${esc(x.notes||'Geen notities')} · ${x.duration||0} min · inspanning ${x.effort||'-'}/10</small></div>`).join(''):'Nog geen trainingen gelogd.';
 measureList.innerHTML=data.measures.length?data.measures.slice(0,20).map(x=>`<div class="entry"><strong>${x.date} ${x.weight?`· ${x.weight} kg`:''}</strong><small>${x.waist?`Taille ${x.waist} cm · `:''}${x.push?`${x.push} push-ups · `:''}${x.plank?`Plank ${x.plank}s · `:''}${x.s10?`10m ${x.s10}s · `:''}${x.s20?`20m ${x.s20}s`:''}</small></div>`).join(''):'Nog geen metingen.';
-renderChecks('shoppingList',groceries,'shopping');renderChecks('prepList',prep,'prep');renderWeek();drawWeight();
+renderChecks('shoppingList',groceries,'shopping');renderChecks('prepList',prep,'prep');renderWeek();renderTodayPlan();drawWeight();
 goalKcal.value=g.kcal;goalProtein.value=g.protein;
 }
 function resetShopping(){data.shopping={};save()}
