@@ -61,10 +61,24 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <h2>Voeding bijhouden</h2>
 <div class="card"><div class="row"><div><div class="label">Vandaag</div><div class="metric" id="foodKcal">0 kcal</div></div><div><div class="label">Eiwit</div><div class="metric" id="foodProtein">0 g</div></div></div><div class="progress"><i id="foodBar"></i></div><div class="small">Richtlijn: 2.500 kcal · 140 g eiwit. Pas dit aan op basis van gewicht, herstel en prestaties.</div></div>
 <div class="card"><h3>Snel toevoegen</h3><p class="small">Kies een schatting; pas porties aan via je eigen inschatting. Waarden verschillen per merk en bereiding.</p><div class="quick"><button class="secondary" onclick="quickFood('Kwark 250 g',150,25)">Kwark · 150 kcal / 25 g</button><button class="secondary" onclick="quickFood('Banaan',105,1)">Banaan · 105 kcal / 1 g</button><button class="secondary" onclick="quickFood('Eiwitshake',120,24)">Shake · 120 kcal / 24 g</button><button class="secondary" onclick="quickFood('4 boterhammen kipfilet',430,30)">Brood kip · 430 kcal / 30 g</button><button class="secondary" onclick="quickFood('2 eieren',155,13)">2 eieren · 155 kcal / 13 g</button><button class="secondary" onclick="quickFood('Handje noten 30 g',180,6)">Noten · 180 kcal / 6 g</button></div></div>
-<div class="card"><h3>Maaltijd toevoegen</h3>
-<label>Maaltijd / product</label><input id="foodName" placeholder="Bijv. 4 boterhammen kipfilet">
-<div class="row"><div><label>Calorieën (kcal)</label><input id="foodKcalInput" type="number" min="0" placeholder="450"></div><div><label>Eiwit (gram)</label><input id="foodProteinInput" type="number" min="0" step=".1" placeholder="30"></div></div>
-<button onclick="addFood()">Toevoegen</button></div>
+<div class="card"><h3>Maaltijd berekenen</h3>
+<p class="small">Kies een voedingsmiddel en vul de hoeveelheid in. PROJECT 2027 berekent direct de geschatte calorieën en eiwitten. Voor merkproducten kun je de voedingswaarden van het etiket invoeren.</p>
+<label>Voedingsmiddel</label><input id="foodSearch" list="foodOptions" placeholder="Typ bijvoorbeeld kipfilet, rijst of banaan" oninput="calculateFood()">
+<datalist id="foodOptions"></datalist>
+<div class="row"><div><label>Hoeveelheid (gram of ml)</label><input id="foodAmount" type="number" min="1" value="100" oninput="calculateFood()"></div><div><label>Eenheid</label><select id="foodUnit" onchange="calculateFood()"><option value="g">gram</option><option value="ml">ml</option></select></div></div>
+<div class="card" style="background:#0e1711;margin:10px 0"><div class="row"><div><div class="label">Geschatte calorieën</div><div class="metric" id="calcKcal">— kcal</div></div><div><div class="label">Geschat eiwit</div><div class="metric" id="calcProtein">— g</div></div></div><div class="small" id="calcHint">Selecteer een voedingsmiddel.</div></div>
+<button onclick="addCalculatedFood()">Toevoegen aan vandaag</button>
+<hr>
+<h3>Ander / merkproduct</h3>
+<p class="small">Gebruik hiervoor de waarden per 100 g (of 100 ml) van de verpakking.</p>
+<label>Foto van voedingswaardetabel</label>
+<input id="labelPhoto" type="file" accept="image/*" capture="environment" onchange="previewLabelPhoto(event)">
+<img id="labelPreview" alt="Foto van etiket" style="display:none;max-width:100%;max-height:220px;border-radius:12px;margin:8px 0">
+<button class="secondary" id="readLabelBtn" onclick="readNutritionLabel()">Lees etiket met foto</button>
+<div class="small" id="labelStatus">Maak een scherpe foto van de tabel met voedingswaarden. De app probeert kcal en eiwit per 100 g/ml uit te lezen. Controleer de ingevulde waarden altijd zelf.</div>
+<label>Productnaam</label><input id="customFoodName" placeholder="Bijv. jouw favoriete muesli">
+<div class="row"><div><label>Hoeveelheid (g/ml)</label><input id="customAmount" type="number" min="1" placeholder="75"></div><div><label>kcal per 100 g/ml</label><input id="customKcal100" type="number" min="0" placeholder="370"></div><div><label>Eiwit per 100 g/ml</label><input id="customProtein100" type="number" min="0" step=".1" placeholder="12"></div></div>
+<button class="secondary" onclick="addCustomFood()">Bereken & toevoegen</button></div>
 <div class="card"><h3>Vandaag gelogd</h3><div id="foodList" class="small">Nog niets toegevoegd.</div><button class="secondary" onclick="clearFood()">Wis voeding van vandaag</button></div>
 <div class="card"><h3>Water</h3><div class="row"><button class="secondary" onclick="addWater(-250)">− 250 ml</button><div class="metric" id="waterTotal" style="text-align:center">0 ml</div><button onclick="addWater(250)">+ 250 ml</button></div><div class="small">Richtlijn als start: drink verspreid over de dag en extra rond werk/sport; behoefte verschilt per persoon en omstandigheden.</div></div>
 </section>
@@ -117,7 +131,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <button data-page="mealprep" onclick="showPage('mealprep')"><b>✓</b>Mealprep</button>
 <button data-page="instellingen" onclick="showPage('instellingen')"><b>⚙</b>Meer</button>
 </nav>
-<script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\n<script>
 const KEY='project2027data_v1';
 let data=JSON.parse(localStorage.getItem(KEY)||'{}');
 data.food ||= []; data.training ||= []; data.measures ||= []; data.water ||= {}; data.shopping ||= {}; data.prep ||= {};
@@ -126,6 +140,84 @@ function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function today(){return new Date().toLocaleDateString('sv-SE')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo(0,0)}
+
+const foodDB = {
+"aardappel gekookt":{k:82,p:1.9},"appel":{k:52,p:0.3},"avocado":{k:160,p:2},
+" banaan":{k:89,p:1.1},"banaan":{k:89,p:1.1},"broccoli":{k:34,p:2.8},
+"bruin brood":{k:247,p:9.5},"volkoren brood":{k:247,p:9.5},"wit brood":{k:265,p:8.9},
+"ei":{k:143,p:12.6},"gekookt ei":{k:155,p:12.6},"havermout":{k:372,p:13.5},
+"kipfilet":{k:110,p:23},"kipfilet gebakken":{k:165,p:31},"zalm":{k:208,p:20.4},
+"mager rundergehakt":{k:176,p:20},"rundergehakt":{k:176,p:20},"rijst gekookt":{k:130,p:2.7},
+"rijst ongekookt":{k:360,p:7.1},"pasta gekookt":{k:158,p:5.8},"pasta ongekookt":{k:371,p:13},
+"magere kwark":{k:59,p:10},"kwark":{k:59,p:10},"griekse yoghurt 0%":{k:59,p:10.3},
+"melk halfvol":{k:47,p:3.5},"pindakaas":{k:588,p:25},"amandelen":{k:579,p:21.2},
+"notenmix":{k:600,p:20},"kaas  belegen":{k:380,p:25},"kaas":{k:356,p:25},
+"tonijn uit blik":{k:116,p:26},"tonijn op water":{k:116,p:26},"linzen gekookt":{k:116,p:9},
+"bonen gekookt":{k:127,p:8.7},"olijfolie":{k:884,p:0},"muesli":{k:370,p:10},
+"cornflakes":{k:357,p:7},"aardbeien":{k:32,p:0.7},"sinaasappel":{k:47,p:0.9},
+"komkommer":{k:15,p:0.7},"tomaat":{k:18,p:0.9},"paprika":{k:31,p:1},
+"wrap volkoren":{k:310,p:9},"eiwitpoeder":{k:400,p:80}
+};
+function normalizeFood(s){return s.trim().toLowerCase().replace(/\s+/g,' ')}
+function initFoodDB(){foodOptions.innerHTML=Object.keys(foodDB).filter(x=>!x.startsWith(' ')).sort().map(x=>`<option value="${esc(x)}">`).join('')}
+function calculateFood(){
+ let name=normalizeFood(foodSearch.value), amount=Number(foodAmount.value), unit=foodUnit.value, item=foodDB[name];
+ if(!item){let key=Object.keys(foodDB).find(x=>name && (x.includes(name)||name.includes(x)));if(key)item=foodDB[key]}
+ if(!item||!amount||amount<=0){calcKcal.textContent='— kcal';calcProtein.textContent='— g';calcHint.textContent='Kies een bekend product uit de lijst.';return}
+ let factor=amount/100, k=Math.round(item.k*factor), p=(item.p*factor);
+ calcKcal.textContent=k+' kcal';calcProtein.textContent=p.toFixed(1)+' g';
+ calcHint.textContent=`Schatting per 100 ${unit}: ${item.k} kcal en ${item.p} g eiwit. ${unit==='ml'?'Bij ml is dit een benadering; de meeste producten zijn ingevoerd per 100 g.':'Waarden kunnen verschillen per merk en bereiding.'}`;
+}
+function addCalculatedFood(){
+ let name=normalizeFood(foodSearch.value),amount=Number(foodAmount.value),item=foodDB[name];
+ if(!item){let key=Object.keys(foodDB).find(x=>name && (x.includes(name)||name.includes(x)));if(key){name=key;item=foodDB[key]}}
+ if(!item||!amount||amount<=0){alert('Kies een voedingsmiddel uit de lijst en vul de hoeveelheid in.');return}
+ let factor=amount/100,k=Math.round(item.k*factor),p=+(item.p*factor).toFixed(1);
+ data.food.push({date:today(),name:`${amount} g ${name}`,k,p});foodSearch.value='';foodAmount.value=100;calculateFood();save();
+}
+function previewLabelPhoto(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ const img=document.getElementById('labelPreview'); img.src=URL.createObjectURL(file);img.style.display='block';
+ document.getElementById('labelStatus').textContent='Foto toegevoegd. Tik op “Lees etiket met foto”.';
+}
+async function readNutritionLabel(){
+ const file=document.getElementById('labelPhoto').files[0];
+ if(!file){alert('Maak eerst een foto van het etiket.');return}
+ if(!window.Tesseract){document.getElementById('labelStatus').textContent='De tekstherkenning is niet geladen. Controleer je internetverbinding en probeer opnieuw.';return}
+ const btn=document.getElementById('readLabelBtn');btn.disabled=true;btn.textContent='Etiket wordt gelezen…';
+ try{
+  const result=await Tesseract.recognize(file,'nld+eng');
+  const txt=result.data.text.replace(/,/g,'.');
+  const lines=txt.split(/\n/).map(x=>x.trim()).filter(Boolean);
+  // Prefer values on the same line as the nutrient; fallback to common table layout.
+  let kcal=null,protein=null;
+  for(let i=0;i<lines.length;i++){
+   const line=lines[i].toLowerCase();
+   if(kcal===null && /(energie|energy|kcal)/.test(line)){
+    let m=line.match(/(\d{2,4}(?:\.\d+)?)\s*kcal/i);
+    if(m)kcal=Number(m[1]);
+    if(kcal===null && /energie|energy/.test(line)){let n=line.match(/(\d{2,4}(?:\.\d+)?)/);if(n)kcal=Number(n[1])}
+   }
+   if(protein===null && /(eiwit|protein)/.test(line)){
+    let m=line.match(/(?:eiwit|protein)[^\d]{0,20}(\d{1,2}(?:\.\d+)?)/i);
+    if(!m)m=line.match(/(\d{1,2}(?:\.\d+)?)[^\d]{0,8}(?:g)?\s*$/i);
+    if(m)protein=Number(m[1]);
+   }
+  }
+  if(kcal!==null)document.getElementById('customKcal100').value=kcal;
+  if(protein!==null)document.getElementById('customProtein100').value=protein;
+  const status=document.getElementById('labelStatus');
+  status.textContent=`Herkenning klaar. Gevonden: ${kcal===null?'geen kcal':kcal+' kcal'} en ${protein===null?'geen eiwit':protein+' g eiwit'} per 100 g/ml. Controleer dit met de verpakking en vul aan waar nodig.`;
+ }catch(e){document.getElementById('labelStatus').textContent='Foto lezen lukte niet. Maak een scherpere foto met goede belichting of vul de waarden handmatig in.'}
+ finally{btn.disabled=false;btn.textContent='Lees etiket met foto'}
+}
+function addCustomFood(){
+ let name=customFoodName.value.trim(),amount=Number(customAmount.value),k100=Number(customKcal100.value),p100=Number(customProtein100.value);
+ if(!name||amount<=0||k100<0||p100<0||!customAmount.value||!customKcal100.value||!customProtein100.value){alert('Vul product, hoeveelheid en waarden per 100 g/ml in.');return}
+ let k=Math.round(k100*amount/100),p=+(p100*amount/100).toFixed(1);
+ data.food.push({date:today(),name:`${amount} g ${name}`,k,p});['customFoodName','customAmount','customKcal100','customProtein100'].forEach(id=>document.getElementById(id).value='');save();
+}
+
 function addFood(){let name=document.getElementById('foodName').value.trim(),k=+document.getElementById('foodKcalInput').value,p=+document.getElementById('foodProteinInput').value;if(!name||k<0||p<0||!Number.isFinite(k)||!Number.isFinite(p)){alert('Vul product, calorieën en eiwit goed in.');return}data.food.push({date:today(),name,k,p});['foodName','foodKcalInput','foodProteinInput'].forEach(x=>document.getElementById(x).value='');save()}
 function quickFood(name,k,p){data.food.push({date:today(),name,k,p});save()}
 function clearFood(){if(confirm('Voeding van vandaag wissen?')){data.food=data.food.filter(x=>x.date!==today());save()}}
@@ -181,7 +273,8 @@ function resetShopping(){data.shopping={};save()}
 function exportData(){let a=document.createElement('a'),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='project-2027-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(){let f=importFile.files[0];if(!f)return alert('Kies eerst een back-upbestand.');let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();alert('Back-up teruggezet.')}catch(e){alert('Dit bestand is geen geldige back-up.')}};r.readAsText(f)}
 function resetAll(){if(confirm('Weet je zeker dat je alle gegevens wilt wissen? Dit kan niet ongedaan worden gemaakt.')){localStorage.removeItem(KEY);location.reload()}}
-render();
+initFoodDB();render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+initFoodDB();calculateFood();
 </script>
 </body></html>
